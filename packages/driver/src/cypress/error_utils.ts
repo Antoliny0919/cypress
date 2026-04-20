@@ -254,6 +254,7 @@ const makeErrFromObj = (obj: any) => {
 }
 
 const makeErrFromErr = (err, options: any = {}) => {
+  // debugger
   if (_.isString(err)) {
     err = cypressErr({ message: err })
   }
@@ -297,6 +298,7 @@ const throwErrByPath = (errPath, options: any = {}): never => {
     Error.captureStackTrace(err, throwErrByPath)
   }
 
+  // console.log(makeErrFromErr(err, options));
   throw makeErrFromErr(err, options)
 }
 

@@ -8,6 +8,8 @@ export function wrap (obj) {
 
 const query = (selector, context) => {
   // @ts-ignore
+  // 표준 jQuery와 똑같이 Sizzle CSS 엔진으로 노드 찾기
+  // https://boycoding.tistory.com/50
   return new $.fn.init(selector, context)
 }
 

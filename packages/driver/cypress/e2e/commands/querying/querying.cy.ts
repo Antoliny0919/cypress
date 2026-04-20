@@ -2,6 +2,78 @@ import { assertLogLength } from '../../../support/utils'
 
 const { _, $, Promise } = Cypress
 
+describe('my querying lab', () => {
+  beforeEach(() => {
+    cy.visit('/fixtures/dom.html')
+  })
+
+  context('#get', {
+    defaultCommandTimeout: 200,
+  }, () => {
+    describe('when invalid options are given, throw error', () => {
+      // null, array, string, number 등 invalid 케이스 목록
+      _.each([null, [], 'string', 123], (invalidValue) => {
+        it(`throws when options is: ${JSON.stringify(invalidValue)}`, (done) => {
+          cy.get('#list', invalidValue)
+
+          cy.on('fail', (err) => {
+            expect(err.message).to.contain(
+              '`cy.get()` only accepts an options object for its second argument. You passed',
+            )
+
+            done()
+          })
+        })
+      })
+
+      it('valid timeout from opts', () => {
+        // should throw when timeout is not a number -> 실제 테스트
+        const options = { timeout: Infinity }
+
+        cy.get('#list', options)
+        cy.on('fail', (err) => {
+          expect(err.message).to.contain('`cy.get()` only accepts a `number` for its `timeout` option. You passed: `Infinity`')
+        })
+      })
+
+      // alias references -> 실제 테스트
+      it('simple use alias', () => {
+        cy.get('#list').as('myList')
+        cy.get('#list').then(($original) => {
+          cy.get('@myList').then(($alias) => {
+            expect($alias.get(0)).to.eq($original.get(0))
+          })
+        })
+      })
+
+      // within.cy.ts -> 실제 테스트
+      it('limit scope within element', () => {
+        cy.get('li').should('have.length.greaterThan', 3)
+        cy.get('#list').within(() => {
+          cy.get('li').should('have.length', 3)
+        })
+      })
+
+      // describe('errors') 블럭 -> 실제 테스트
+      it('invalid css selector', (done) => {
+        cy.get('..invalidinvalidinvalid')
+
+        cy.on('fail', (err: any) => {
+          expect(err.message).to.contain('Syntax error')
+          expect(err.retry).to.be.false
+          done()
+        })
+      })
+
+      it('dom selector property', () => {
+        cy.get('#list').then(($el: any) => {
+          expect($el.selector).to.eq('#list')
+        })
+      })
+    })
+  })
+})
+
 describe('src/cy/commands/querying', () => {
   beforeEach(() => {
     cy.visit('/fixtures/dom.html')

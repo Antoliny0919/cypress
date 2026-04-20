@@ -151,6 +151,7 @@ function validateTimeoutFromOpts (options: GetOptions | ContainsOptions | Cypres
 }
 
 export default (Commands, Cypress, cy, state) => {
+  // 전달된 값 검증(options 형식)
   Commands.addQuery('get', function get (selector, userOptions: GetOptions = {}) {
     if ((userOptions === null) || _.isArray(userOptions) || !_.isPlainObject(userOptions)) {
       $errUtils.throwErrByPath('get.invalid_options', {
@@ -158,8 +159,10 @@ export default (Commands, Cypress, cy, state) => {
       })
     }
 
+    // options형식에서 timeout 이 올바르게 설정되었는지 검증
     validateTimeoutFromOpts(userOptions, 'get')
 
+    // 로그 형식 지정
     const log = userOptions._log || Cypress.log({
       message: selector,
       type: 'parent',
@@ -168,32 +171,40 @@ export default (Commands, Cypress, cy, state) => {
       consoleProps: () => ({}),
     })
 
+    // 로그, 타임아웃 설정
     this.set('timeout', userOptions.timeout)
     this.set('_log', log)
 
+    // @로 시작할경우 DOM 쿼리가 아닌 alias 조회
     if (aliasRe.test(selector)) {
       return getAlias.call(this, selector, log, cy)
     }
 
+    // cy.within() 블록이 활성화되어 있을 때, 그 안에서만 DOM을 탐색하기 위한 전처리
     const withinSubject = cy.state('withinSubjectChain')
 
+    // shadowDom 포함 여부 -> options에서 파악
     const includeShadowDom = resolveShadowDomInclusion(Cypress, userOptions.includeShadowDom)
 
     return () => {
+      // AUT(테스트 대상 페이지)와 통신 가능한 상태인지 확인
       Cypress.ensure.commandCanCommunicateWithAUT(cy)
 
       let $el
 
       try {
+        // 범위 파악, within 여부에 따른
         let scope = userOptions.withinSubject !== undefined ? userOptions.withinSubject : cy.getSubjectFromChain(withinSubject)
 
         if (includeShadowDom) {
+          // shadow DOM 포함시 scope안에 shadow root 추가
           const root = scope?.get(0) || cy.state('document')
           const elementsWithShadow = $dom.findAllShadowRoots(root)
 
           scope = elementsWithShadow.concat(root)
         }
 
+        // scope내에서 노드 찾기 --> 핵심로직
         $el = cy.$$(selector, scope)
 
         // jQuery v3 has removed its deprecated properties like ".selector"
@@ -204,6 +215,7 @@ export default (Commands, Cypress, cy, state) => {
           $el.selector = selector
         }
       } catch (err: any) {
+        // 잘못된 css selector 전달의 경우 재시도도 하지 않고 에러반환
         if (err.message.startsWith('Syntax error')) {
           err.retry = false
         }
@@ -216,6 +228,7 @@ export default (Commands, Cypress, cy, state) => {
         throw err
       }
 
+      // 현재 실행 중인 커맨드가 get일 때만 로그 업데이트
       cy.state('current') === this && log?.set({
         $el,
         consoleProps: () => {

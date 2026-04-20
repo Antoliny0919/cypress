@@ -12,6 +12,7 @@ const remoteJQueryisNotSameAsGlobal = (remoteJQuery) => {
 export const create = (state: StateFunc) => ({
   $$ (selector, context?) {
     if (context == null) {
+      // context없다면 document 대상. (전역에서 찾기)
       context = state('document')
     }
 
